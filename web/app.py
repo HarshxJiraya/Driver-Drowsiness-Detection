@@ -15,20 +15,27 @@ if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
 from src.eye_inference import EyeInference
+from src.face_detection import FaceDetector
 from src.pipeline import DrowsinessPipeline
 
 STATIC_DIR = Path(__file__).resolve().parent / "static"
 MAX_FRAME_BYTES = 2 * 1024 * 1024  # 2 MB safety cap per frame
 
 shared_eye_inference = None
+face_landmarker_ready = False
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    global shared_eye_inference
+    global shared_eye_inference, face_landmarker_ready
     shared_eye_inference = EyeInference()
+    # Smoke-check MediaPipe native libraries on startup so /health catches missing system deps
+    probe = FaceDetector(running_mode="IMAGE")
+    probe.close()
+    face_landmarker_ready = True
     yield
     shared_eye_inference = None
+    face_landmarker_ready = False
 
 
 app = FastAPI(
@@ -51,8 +58,9 @@ async def health():
     engine = shared_eye_inference
     return JSONResponse(
         {
-            "status": "ok",
+            "status": "ok" if (engine is not None and face_landmarker_ready) else "degraded",
             "model_loaded": engine is not None,
+            "face_landmarker_ready": face_landmarker_ready,
             "is_tflite": bool(engine.is_tflite) if engine is not None else False,
             "runtime_backend": getattr(engine, "runtime_backend", "uninitialized") if engine is not None else "uninitialized",
         }
@@ -101,6 +109,8 @@ async def monitor_websocket(
             yawn_time=yawn_time,
             eye_inference=shared_eye_inference,
             verbose_calibration=False,
+            face_running_mode="IMAGE",
+            min_detection_confidence=0.4,
         )
 
         while True:

@@ -31,12 +31,18 @@ class DrowsinessPipeline:
         drowsiness_duration=1.5,
         eye_inference=None,
         verbose_calibration=True,
+        face_running_mode="VIDEO",
+        min_detection_confidence=0.5,
     ):
         self.ear_thresh = ear_thresh
         self.mar_thresh = mar_thresh
         self.enable_calibration = enable_calibration
 
-        self.face_detector = FaceDetector(running_mode="VIDEO")
+        self.face_detector = FaceDetector(
+            running_mode=face_running_mode,
+            min_detection_confidence=min_detection_confidence,
+            min_presence_confidence=min_detection_confidence,
+        )
         self.eye_detector = EyeDetector(padding=15)
         self.eye_inference = eye_inference if eye_inference is not None else EyeInference()
         self.head_pose = HeadPoseEstimator(

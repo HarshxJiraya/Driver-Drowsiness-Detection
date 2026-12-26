@@ -87,7 +87,13 @@
       align-items: center;
       justify-content: center;
     }
-    video { display: none; }
+    video {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      opacity: 0;
+      pointer-events: none;
+    }
     canvas#view {
       width: 100%;
       height: 100%;
@@ -228,6 +234,9 @@
 
       <div class="controls">
         <button id="toggleBtn">Start Monitoring</button>
+        <select id="cameraSelect" style="background:#0e1429;color:var(--text);border:1px solid var(--border);border-radius:9px;padding:8px 10px;font-size:0.84rem;max-width:210px;">
+          <option value="">Default Camera</option>
+        </select>
         <label class="toggle"><input type="checkbox" id="calibChk" checked /> 5s Self-Calibration</label>
         <label class="toggle"><input type="checkbox" id="alarmChk" checked /> Browser Alarm</label>
         <label class="toggle"><input type="checkbox" id="mirrorChk" checked /> Mirror Video</label>
@@ -279,6 +288,7 @@
     const capCtx = capCanvas.getContext("2d");
 
     const toggleBtn = document.getElementById("toggleBtn");
+    const cameraSelect = document.getElementById("cameraSelect");
     const calibChk = document.getElementById("calibChk");
     const alarmChk = document.getElementById("alarmChk");
     const mirrorChk = document.getElementById("mirrorChk");
@@ -361,7 +371,12 @@
 
     function updateTelemetry(res, rttMs) {
       if (res.error) {
-        reasonText.textContent = "Server error: " + res.error;
+        statusBanner.className = "status-banner drowsy";
+        statusText.textContent = "SERVER ERROR";
+        reasonText.textContent = res.error;
+        modeBadge.textContent = "ERROR";
+        modeBadge.className = "badge danger";
+        setAlarmActive(false);
         return;
       }
 
@@ -461,13 +476,31 @@
       requestAnimationFrame(drawOverlay);
     }
 
+    function syncCaptureSize() {
+      const vw = video.videoWidth || 640;
+      const vh = video.videoHeight || 480;
+      const maxDim = 480;
+      const scale = Math.min(1, maxDim / Math.max(vw, vh));
+      const tw = Math.max(160, Math.round(vw * scale));
+      const th = Math.max(120, Math.round(vh * scale));
+      if (capCanvas.width !== tw || capCanvas.height !== th) {
+        capCanvas.width = tw;
+        capCanvas.height = th;
+      }
+      if (viewCanvas.width !== vw || viewCanvas.height !== vh) {
+        viewCanvas.width = vw;
+        viewCanvas.height = vh;
+      }
+    }
+
     function pumpFrame() {
       if (!running || !ws || ws.readyState !== WebSocket.OPEN) return;
-      if (inFlight || video.readyState < 2) {
-        setTimeout(pumpFrame, 15);
+      if (inFlight || video.readyState < 2 || !video.videoWidth) {
+        setTimeout(pumpFrame, 20);
         return;
       }
 
+      syncCaptureSize();
       const w = capCanvas.width;
       const h = capCanvas.height;
       capCtx.drawImage(video, 0, 0, w, h);
@@ -483,15 +516,36 @@
           ws.send(blob);
         },
         "image/jpeg",
-        0.65
+        0.75
       );
+    }
+
+    async function refreshCameraList() {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) return;
+      try {
+        const devices = await navigator.mediaDevices.enumerateDevices();
+        const cams = devices.filter((d) => d.kind === "videoinput");
+        const prev = cameraSelect.value;
+        cameraSelect.innerHTML = '<option value="">Default Camera</option>';
+        cams.forEach((cam, idx) => {
+          const opt = document.createElement("option");
+          opt.value = cam.deviceId;
+          opt.textContent = cam.label || `Camera ${idx + 1}`;
+          cameraSelect.appendChild(opt);
+        });
+        if (prev) cameraSelect.value = prev;
+      } catch (_) {}
     }
 
     async function startMonitoring() {
       ensureAudioContext();
+      const chosenId = cameraSelect.value;
+      const videoConstraints = chosenId
+        ? { deviceId: { exact: chosenId }, width: { ideal: 640 }, height: { ideal: 480 } }
+        : { width: { ideal: 640 }, height: { ideal: 480 }, facingMode: "user" };
       try {
         stream = await navigator.mediaDevices.getUserMedia({
-          video: { width: { ideal: 640 }, height: { ideal: 480 }, facingMode: "user" },
+          video: videoConstraints,
           audio: false,
         });
       } catch (err) {
@@ -499,8 +553,10 @@
         return;
       }
 
+      await refreshCameraList();
       video.srcObject = stream;
       await video.play();
+      syncCaptureSize();
       placeholder.style.display = "none";
 
       const proto = location.protocol === "https:" ? "wss:" : "ws:";
