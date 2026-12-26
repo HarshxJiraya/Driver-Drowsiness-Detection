@@ -1,0 +1,120 @@
+{
+  "task4_pose_bins": {
+    "frontal_p<=10_y<=15": {
+      "n": 31,
+      "n_drowsy": 6,
+      "n_alert": 25,
+      "ear_drowsy_med": 0.05,
+      "ear_alert_med": 0.284,
+      "sq18_AND_rec": 100.0,
+      "sq18_AVG_rec": 100.0,
+      "sq18_AVG_fpr": 4.0
+    },
+    "pitch_down_p<-10": {
+      "n": 51,
+      "n_drowsy": 17,
+      "n_alert": 34,
+      "ear_drowsy_med": 0.128,
+      "ear_alert_med": 0.165,
+      "sq18_AND_rec": 76.47,
+      "sq18_AVG_rec": 94.12,
+      "sq18_AVG_fpr": 70.59
+    },
+    "pitch_up_p>10": {
+      "n": 417,
+      "n_drowsy": 262,
+      "n_alert": 155,
+      "ear_drowsy_med": 0.216,
+      "ear_alert_med": 0.254,
+      "sq18_AND_rec": 37.02,
+      "sq18_AVG_rec": 40.84,
+      "sq18_AVG_fpr": 16.77
+    },
+    "off_yaw_|y|>20": {
+      "n": 1360,
+      "n_drowsy": 614,
+      "n_alert": 746,
+      "ear_drowsy_med": 0.23,
+      "ear_alert_med": 0.291,
+      "sq18_AND_rec": 32.57,
+      "sq18_AVG_rec": 37.46,
+      "sq18_AVG_fpr": 12.06
+    }
+  },
+  "task4_subject_pitch": {
+    "001": {
+      "pitch_med": 6.22,
+      "pitch_p10": -0.31,
+      "yaw_med": -28.65
+    },
+    "002": {
+      "pitch_med": 7.89,
+      "pitch_p10": -12.37,
+      "yaw_med": -23.2
+    },
+    "005": {
+      "pitch_med": 11.41,
+      "pitch_p10": 6.92,
+      "yaw_med": -35.06
+    },
+    "006": {
+      "pitch_med": 5.28,
+      "pitch_p10": 1.6,
+      "yaw_med": -33.74
+    }
+  },
+  "task5_unoccluded_eye_face_ratio_pcts": {
+    "uta_min_p01_p05_p10_med": [
+      0.364,
+      0.38,
+      0.424,
+      0.449,
+      0.55
+    ],
+    "nthu_min_p01_p05_p10_med": [
+      0.327,
+      0.522,
+      0.547,
+      0.562,
+      0.732
+    ]
+  },
+  "task5_occ_sweep_by_ratio": {
+    "10.0": {
+      "uta_fp_n": 136,
+      "uta_fp_pct": 14.99,
+      "nthu_fp_n": 8,
+      "nthu_fp_pct": 0.55
+    },
+    "0.65": {
+      "uta_fp_n": 103,
+      "uta_fp_pct": 11.36,
+      "nthu_fp_n": 6,
+      "nthu_fp_pct": 0.41
+    },
+    "0.55": {
+      "uta_fp_n": 91,
+      "uta_fp_pct": 10.03,
+      "nthu_fp_n": 3,
+      "nthu_fp_pct": 0.2
+    },
+    "0.5": {
+      "uta_fp_n": 51,
+      "uta_fp_pct": 5.62,
+      "nthu_fp_n": 1,
+      "nthu_fp_pct": 0.07
+    },
+    "0.45": {
+      "uta_fp_n": 11,
+      "uta_fp_pct": 1.21,
+      "nthu_fp_n": 1,
+      "nthu_fp_pct": 0.07
+    },
+    "0.4": {
+      "uta_fp_n": 1,
+      "uta_fp_pct": 0.11,
+      "nthu_fp_n": 1,
+      "nthu_fp_pct": 0.07
+    }
+  }
+}

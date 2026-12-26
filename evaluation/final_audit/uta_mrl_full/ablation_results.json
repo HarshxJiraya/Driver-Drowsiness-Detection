@@ -1,0 +1,774 @@
+{
+  "is_sanity_subset": false,
+  "specs": {
+    "os": "Windows-10-10.0.26300-SP0",
+    "cpu_model": "Intel(R) Core(TM) Ultra 7 155H",
+    "physical_cores": 16,
+    "logical_cores": 22,
+    "total_ram_gb": 15.46,
+    "python_version": "3.11.15",
+    "tensorflow_version": "2.20.0",
+    "opencv_version": "5.0.0",
+    "mediapipe_version": "1.0.1",
+    "numpy_version": "2.4.6",
+    "cuda_visible_devices": "-1"
+  },
+  "isolated_runtime_memory": {
+    "keras": {
+      "rss_mb": 724.8,
+      "peak_wset_mb": 724.8
+    },
+    "tflite": {
+      "rss_mb": 454.9,
+      "peak_wset_mb": 454.9
+    }
+  },
+  "label_verification": {
+    "verified": true,
+    "awake_accuracy": "10/10",
+    "sleepy_accuracy": "10/10"
+  },
+  "dataset_audit": {
+    "MRL_Eye_Dataset": {
+      "available": true,
+      "format": "Extracted single-eye NIR cropped images (.png)",
+      "extensions": {
+        ".png": 84887
+      },
+      "total_images": 84887,
+      "split_counts": {
+        "train/awake": 25770,
+        "train/sleepy": 25167,
+        "val/awake": 8591,
+        "val/sleepy": 8389,
+        "test/awake": 8580,
+        "test/sleepy": 8390
+      },
+      "num_subjects": 37,
+      "subject_ids": [
+        "s0001",
+        "s0002",
+        "s0003",
+        "s0004",
+        "s0005",
+        "s0006",
+        "s0007",
+        "s0008",
+        "s0009",
+        "s0010",
+        "s0011",
+        "s0012",
+        "s0013",
+        "s0014",
+        "s0015",
+        "s0016",
+        "s0017",
+        "s0018",
+        "s0019",
+        "s0020",
+        "s0021",
+        "s0022",
+        "s0023",
+        "s0024",
+        "s0025",
+        "s0026",
+        "s0027",
+        "s0028",
+        "s0029",
+        "s0030",
+        "s0031",
+        "s0032",
+        "s0033",
+        "s0034",
+        "s0035",
+        "s0036",
+        "s0037"
+      ],
+      "subject_overlap": {
+        "train_and_test_count": 37,
+        "train_and_val_count": 37,
+        "val_and_test_count": 37,
+        "subject_independent": false
+      },
+      "test_metadata": {
+        "glasses_field_0_no_1_yes": {
+          "0": 12154,
+          "1": 4816
+        },
+        "lighting_field_0_bad_1_good": {
+          "0": 10756,
+          "1": 6214
+        }
+      },
+      "sample_shapes": {
+        "(82, 82, 3)": 15,
+        "(81, 81, 3)": 15,
+        "(84, 84, 3)": 12,
+        "(85, 85, 3)": 9,
+        "(83, 83, 3)": 9
+      },
+      "labels": "awake (0) vs sleepy (1) encoded by directory and MRL filename field[4] (0=closed, 1=open)",
+      "continuous_temporal_possible": false,
+      "dark_sunglasses_available": false,
+      "suitability": {
+        "frame_level_eye_cnn": true,
+        "full_face_pipeline": false,
+        "temporal": false,
+        "head_pose": false,
+        "occlusion": false
+      },
+      "notes": [
+        "All 37 subjects appear across train, val, and test splits (random image split, not subject-independent).",
+        "Single-eye crops only: cannot evaluate MediaPipe face landmarks, EAR, MAR, solvePnP head pose, or temporal timers.",
+        "Filename glasses=1 denotes transparent eyeglasses / rims visible under NIR illumination, NOT dark sunglasses."
+      ]
+    },
+    "NTHU_DDD": {
+      "available": true,
+      "format": "Subsampled extracted JPG keyframes only (NO raw videos)",
+      "extensions": {
+        ".jpg": 18000
+      },
+      "num_videos": 0,
+      "num_images": 18000,
+      "num_reconstructed_sequences": 27,
+      "num_subjects": 4,
+      "subject_frame_counts": {
+        "001": 5213,
+        "002": 4992,
+        "005": 5953,
+        "006": 1842
+      },
+      "class_counts": {
+        "drowsy": 9000,
+        "notdrowsy": 9000
+      },
+      "glasses_counts": {
+        "glasses": 10026,
+        "noglasses": 7974
+      },
+      "scenario_counts": {
+        "sleepyCombination": 5017,
+        "slowBlinkWithNodding": 3447,
+        "yawning": 3407,
+        "nonsleepyCombination": 6129
+      },
+      "mixed_label_sequences": 21,
+      "calibration_window_audit": {
+        "sequences_clean_first5s": 26,
+        "sequences_drowsy_in_first5s": 1,
+        "drowsy_first5s_ids": [
+          "006_glasses_sleepyCombination"
+        ]
+      },
+      "frame_index_gap_stats_at_30fps": {
+        "min_gap_frames": 1,
+        "median_gap_frames": 3,
+        "max_gap_frames": 32,
+        "max_gap_sec": 1.067
+      },
+      "sample_image_shape": [
+        480,
+        640,
+        3
+      ],
+      "labels": "drowsy (1) vs notdrowsy (0) from parent directory and filename suffix",
+      "continuous_temporal_possible": false,
+      "dark_sunglasses_available": false,
+      "suitability": {
+        "frame_level": true,
+        "temporal": false,
+        "head_pose": true,
+        "occlusion_clear_glasses_fpr": true,
+        "occlusion_dark_sunglasses_recall": false
+      },
+      "notes": [
+        "Only subsampled .jpg frames exist (frame-index gaps of 1 to 32 frames, max 1.067 s at 30 FPS); CANNOT be treated as continuous 30 FPS video.",
+        "Consequently, continuous temporal metrics (FA/hr, Detection Delay, Event Recall) MUST be marked N/A.",
+        "The 'glasses' condition across subjects 001, 002, 005, 006 consists of clear prescription glasses (valid for false-occlusion FPR testing), NOT dark sunglasses.",
+        "Sequence 006_glasses_sleepyCombination contains drowsy ground-truth frames inside t <= 5.0 s."
+      ]
+    },
+    "UTA_RLDD": {
+      "available": true,
+      "format": "Extracted unordered .jpg images across train/val/test splits (NO raw videos)",
+      "extensions": {
+        ".jpg": 11787
+      },
+      "num_videos": 0,
+      "num_images": 11787,
+      "split_counts": {
+        "train/active": 5862,
+        "train/fatigue": 3192,
+        "val/active": 912,
+        "val/fatigue": 912,
+        "test/active": 456,
+        "test/fatigue": 453
+      },
+      "manifest_txt_line_counts": {
+        "train.txt": 6384,
+        "val.txt": 1715,
+        "test.txt": 909
+      },
+      "num_subjects": "Not uniquely labeled in extracted filenames (prefix clusters overlap across train/val/test)",
+      "filename_prefixes_top": {
+        "train": {
+          "image": 1304,
+          "img_f": 900,
+          "img_d": 855,
+          "img_g": 797,
+          "img_e": 777,
+          "img_c": 746,
+          "img_h": 509,
+          "img_i": 417,
+          "img_j": 412,
+          "img_k": 349,
+          "image_": 333,
+          "img_a": 142
+        },
+        "val": {
+          "image": 292,
+          "img_f": 191,
+          "img_h": 152,
+          "img_c": 130,
+          "img_g": 128,
+          "img_d": 125,
+          "img_e": 122,
+          "img_i": 108,
+          "img_k": 101,
+          "img_j": 89,
+          "image_": 62,
+          "img_a": 37
+        },
+        "test": {
+          "image": 147,
+          "img_f": 99,
+          "img_d": 77,
+          "img_i": 72,
+          "img_h": 66,
+          "img_k": 65,
+          "img_c": 56,
+          "img_g": 51,
+          "img_e": 50,
+          "image_": 31,
+          "img_j": 31,
+          "img_a": 19
+        }
+      },
+      "train_test_prefix_overlap": [
+        "image",
+        "image_",
+        "img_a",
+        "img_c",
+        "img_d",
+        "img_e",
+        "img_f",
+        "img_g",
+        "img_h",
+        "img_i",
+        "img_j",
+        "img_k"
+      ],
+      "sample_image_shape": [
+        592,
+        896,
+        3
+      ],
+      "labels": "Binary active (0) vs fatigue (1); original 0/5/10 vigilance video annotations are NOT present",
+      "continuous_temporal_possible": false,
+      "dark_sunglasses_available": false,
+      "suitability": {
+        "frame_level": true,
+        "temporal": false,
+        "head_pose": true,
+        "occlusion_clear_glasses_fpr": false,
+        "occlusion_dark_sunglasses_recall": false
+      },
+      "notes": [
+        "No .mp4/.avi videos or Alert(0)/Low(5)/Drowsy(10) temporal event annotations exist on disk.",
+        "Static unordered images only: 5s calibration, rolling 10-frame occlusion voting, Detection Delay, Event Recall, and FA/hr are NOT applicable (N/A).",
+        "Filename batches (image_, img_c..img_k) overlap across train, val, and test folders."
+      ]
+    },
+    "YawDD": {
+      "available": false,
+      "format": "Not present locally",
+      "continuous_temporal_possible": false,
+      "dark_sunglasses_available": false,
+      "notes": [
+        "YawDD directory not found under data/."
+      ]
+    }
+  },
+  "mrl_standalone_eval": {
+    "available": true,
+    "subject_independent": false,
+    "warning": "MRL data/train, val, and test share all 37 subjects (within-subject random split).",
+    "backends": {
+      "TFLite-XNNPACK": {
+        "samples": 16970,
+        "accuracy_pct": 99.06,
+        "precision_pct": 99.29,
+        "recall_pct": 98.8,
+        "f1_pct": 99.04,
+        "fpr_pct": 0.69,
+        "tp": 8289,
+        "fp": 59,
+        "tn": 8521,
+        "fn": 101,
+        "avg_single_eye_ms": 207.61,
+        "p95_single_eye_ms": 222.11,
+        "clear_glasses_accuracy_pct": 98.9,
+        "clear_glasses_n": 4816,
+        "noglasses_accuracy_pct": 99.12,
+        "noglasses_n": 12154
+      },
+      "Keras": {
+        "samples": 16970,
+        "accuracy_pct": 99.07,
+        "precision_pct": 99.15,
+        "recall_pct": 98.96,
+        "f1_pct": 99.06,
+        "fpr_pct": 0.83,
+        "tp": 8303,
+        "fp": 71,
+        "tn": 8509,
+        "fn": 87,
+        "avg_single_eye_ms": 388.85,
+        "p95_single_eye_ms": 656.27,
+        "clear_glasses_accuracy_pct": 98.94,
+        "clear_glasses_n": 4816,
+        "noglasses_accuracy_pct": 99.12,
+        "noglasses_n": 12154
+      }
+    }
+  },
+  "ablation_summary": [
+    {
+      "dataset": "UTA-RLDD",
+      "mode": "static_images",
+      "eval_level": "Static Frame-Level",
+      "config": "A",
+      "config_name": "Config A (Always-On CNN + Fixed EAR)",
+      "runtime_backend": "Keras",
+      "units_evaluated": 1,
+      "calibrated_units": "0/1",
+      "total_frames": 909,
+      "scored_frames": 909,
+      "faces_detected": 907,
+      "cnn_invocation_rate_pct": 100.0,
+      "geom_early_exit_pct": 0.0,
+      "occlusion_skip_pct": 0.0,
+      "total_cnn_skip_rate_pct": 0.0,
+      "avg_latency_ms": 156.54,
+      "p50_latency_ms": 156.03,
+      "p95_latency_ms": 169.7,
+      "sustained_fps": 6.39,
+      "isolated_runtime_peak_ram_mb": 724.8,
+      "tp": 113,
+      "fp": 0,
+      "tn": 456,
+      "fn": 340,
+      "precision_pct": 100.0,
+      "recall_pct": 24.94,
+      "f1_pct": 39.93,
+      "accuracy_pct": 62.6,
+      "fpr_pct": 0.0,
+      "false_alarms_per_hr": "N/A",
+      "mean_detection_delay_sec": "N/A",
+      "event_recall_pct": "N/A",
+      "fallback_activation_rate_pct": 0.0,
+      "clear_glasses_false_occ_pct": "N/A",
+      "occlusion_precision": "N/A (0 dark-sunglasses GT)",
+      "occlusion_recall": "N/A (0 dark-sunglasses GT)"
+    },
+    {
+      "dataset": "UTA-RLDD",
+      "mode": "static_images",
+      "eval_level": "Static Frame-Level",
+      "config": "B",
+      "config_name": "Config B (Early-Exit CNN + Fixed EAR)",
+      "runtime_backend": "Keras",
+      "units_evaluated": 1,
+      "calibrated_units": "0/1",
+      "total_frames": 909,
+      "scored_frames": 909,
+      "faces_detected": 907,
+      "cnn_invocation_rate_pct": 67.59,
+      "geom_early_exit_pct": 32.41,
+      "occlusion_skip_pct": 0.0,
+      "total_cnn_skip_rate_pct": 32.41,
+      "avg_latency_ms": 100.65,
+      "p50_latency_ms": 134.47,
+      "p95_latency_ms": 156.97,
+      "sustained_fps": 9.94,
+      "isolated_runtime_peak_ram_mb": 724.8,
+      "tp": 113,
+      "fp": 0,
+      "tn": 456,
+      "fn": 340,
+      "precision_pct": 100.0,
+      "recall_pct": 24.94,
+      "f1_pct": 39.93,
+      "accuracy_pct": 62.6,
+      "fpr_pct": 0.0,
+      "false_alarms_per_hr": "N/A",
+      "mean_detection_delay_sec": "N/A",
+      "event_recall_pct": "N/A",
+      "fallback_activation_rate_pct": 0.0,
+      "clear_glasses_false_occ_pct": "N/A",
+      "occlusion_precision": "N/A (0 dark-sunglasses GT)",
+      "occlusion_recall": "N/A (0 dark-sunglasses GT)"
+    },
+    {
+      "dataset": "UTA-RLDD",
+      "mode": "static_images",
+      "eval_level": "Static Frame-Level",
+      "config": "C",
+      "config_name": "Config C (B + Personalized 5s Calibration)",
+      "runtime_backend": "Keras",
+      "units_evaluated": 1,
+      "calibrated_units": "0/1",
+      "total_frames": 909,
+      "scored_frames": 909,
+      "faces_detected": 907,
+      "cnn_invocation_rate_pct": 67.59,
+      "geom_early_exit_pct": 32.41,
+      "occlusion_skip_pct": 0.0,
+      "total_cnn_skip_rate_pct": 32.41,
+      "avg_latency_ms": 100.44,
+      "p50_latency_ms": 136.47,
+      "p95_latency_ms": 149.39,
+      "sustained_fps": 9.96,
+      "isolated_runtime_peak_ram_mb": 724.8,
+      "tp": 113,
+      "fp": 0,
+      "tn": 456,
+      "fn": 340,
+      "precision_pct": 100.0,
+      "recall_pct": 24.94,
+      "f1_pct": 39.93,
+      "accuracy_pct": 62.6,
+      "fpr_pct": 0.0,
+      "false_alarms_per_hr": "N/A",
+      "mean_detection_delay_sec": "N/A",
+      "event_recall_pct": "N/A",
+      "fallback_activation_rate_pct": 0.0,
+      "clear_glasses_false_occ_pct": "N/A",
+      "occlusion_precision": "N/A (0 dark-sunglasses GT)",
+      "occlusion_recall": "N/A (0 dark-sunglasses GT)"
+    },
+    {
+      "dataset": "UTA-RLDD",
+      "mode": "static_images",
+      "eval_level": "Static Frame-Level",
+      "config": "D",
+      "config_name": "Config D (C + solvePnP Pitch Compensation)",
+      "runtime_backend": "Keras",
+      "units_evaluated": 1,
+      "calibrated_units": "0/1",
+      "total_frames": 909,
+      "scored_frames": 909,
+      "faces_detected": 907,
+      "cnn_invocation_rate_pct": 67.59,
+      "geom_early_exit_pct": 32.41,
+      "occlusion_skip_pct": 0.0,
+      "total_cnn_skip_rate_pct": 32.41,
+      "avg_latency_ms": 99.8,
+      "p50_latency_ms": 135.06,
+      "p95_latency_ms": 149.59,
+      "sustained_fps": 10.02,
+      "isolated_runtime_peak_ram_mb": 724.8,
+      "tp": 113,
+      "fp": 0,
+      "tn": 456,
+      "fn": 340,
+      "precision_pct": 100.0,
+      "recall_pct": 24.94,
+      "f1_pct": 39.93,
+      "accuracy_pct": 62.6,
+      "fpr_pct": 0.0,
+      "false_alarms_per_hr": "N/A",
+      "mean_detection_delay_sec": "N/A",
+      "event_recall_pct": "N/A",
+      "fallback_activation_rate_pct": 0.0,
+      "clear_glasses_false_occ_pct": "N/A",
+      "occlusion_precision": "N/A (0 dark-sunglasses GT)",
+      "occlusion_recall": "N/A (0 dark-sunglasses GT)"
+    },
+    {
+      "dataset": "UTA-RLDD",
+      "mode": "static_images",
+      "eval_level": "Static Frame-Level",
+      "config": "E",
+      "config_name": "Config E (D + Sunglasses/Occlusion Fallback)",
+      "runtime_backend": "Keras",
+      "units_evaluated": 1,
+      "calibrated_units": "0/1",
+      "total_frames": 909,
+      "scored_frames": 909,
+      "faces_detected": 907,
+      "cnn_invocation_rate_pct": 67.59,
+      "geom_early_exit_pct": 32.41,
+      "occlusion_skip_pct": 0.0,
+      "total_cnn_skip_rate_pct": 32.41,
+      "avg_latency_ms": 100.03,
+      "p50_latency_ms": 136.22,
+      "p95_latency_ms": 147.86,
+      "sustained_fps": 10.0,
+      "isolated_runtime_peak_ram_mb": 724.8,
+      "tp": 113,
+      "fp": 0,
+      "tn": 456,
+      "fn": 340,
+      "precision_pct": 100.0,
+      "recall_pct": 24.94,
+      "f1_pct": 39.93,
+      "accuracy_pct": 62.6,
+      "fpr_pct": 0.0,
+      "false_alarms_per_hr": "N/A",
+      "mean_detection_delay_sec": "N/A",
+      "event_recall_pct": "N/A",
+      "fallback_activation_rate_pct": 0.0,
+      "clear_glasses_false_occ_pct": "N/A",
+      "occlusion_precision": "N/A (0 dark-sunglasses GT)",
+      "occlusion_recall": "N/A (0 dark-sunglasses GT)"
+    },
+    {
+      "dataset": "UTA-RLDD",
+      "mode": "static_images",
+      "eval_level": "Static Frame-Level",
+      "config": "F",
+      "config_name": "Config F (E + Temporal State Machine [Keras])",
+      "runtime_backend": "Keras",
+      "units_evaluated": 1,
+      "calibrated_units": "0/1",
+      "total_frames": 909,
+      "scored_frames": 909,
+      "faces_detected": 907,
+      "cnn_invocation_rate_pct": 67.59,
+      "geom_early_exit_pct": 32.41,
+      "occlusion_skip_pct": 0.0,
+      "total_cnn_skip_rate_pct": 32.41,
+      "avg_latency_ms": 102.89,
+      "p50_latency_ms": 139.26,
+      "p95_latency_ms": 151.87,
+      "sustained_fps": 9.72,
+      "isolated_runtime_peak_ram_mb": 724.8,
+      "tp": 113,
+      "fp": 0,
+      "tn": 456,
+      "fn": 340,
+      "precision_pct": 100.0,
+      "recall_pct": 24.94,
+      "f1_pct": 39.93,
+      "accuracy_pct": 62.6,
+      "fpr_pct": 0.0,
+      "false_alarms_per_hr": "N/A",
+      "mean_detection_delay_sec": "N/A",
+      "event_recall_pct": "N/A",
+      "fallback_activation_rate_pct": 0.0,
+      "clear_glasses_false_occ_pct": "N/A",
+      "occlusion_precision": "N/A (0 dark-sunglasses GT)",
+      "occlusion_recall": "N/A (0 dark-sunglasses GT)"
+    },
+    {
+      "dataset": "UTA-RLDD",
+      "mode": "static_images",
+      "eval_level": "Static Frame-Level",
+      "config": "G",
+      "config_name": "Config G (F + TFLite/XNNPACK Deployment)",
+      "runtime_backend": "TFLite-XNNPACK",
+      "units_evaluated": 1,
+      "calibrated_units": "0/1",
+      "total_frames": 909,
+      "scored_frames": 909,
+      "faces_detected": 907,
+      "cnn_invocation_rate_pct": 67.59,
+      "geom_early_exit_pct": 32.41,
+      "occlusion_skip_pct": 0.0,
+      "total_cnn_skip_rate_pct": 32.41,
+      "avg_latency_ms": 103.74,
+      "p50_latency_ms": 140.16,
+      "p95_latency_ms": 153.72,
+      "sustained_fps": 9.64,
+      "isolated_runtime_peak_ram_mb": 454.9,
+      "tp": 113,
+      "fp": 0,
+      "tn": 456,
+      "fn": 340,
+      "precision_pct": 100.0,
+      "recall_pct": 24.94,
+      "f1_pct": 39.93,
+      "accuracy_pct": 62.6,
+      "fpr_pct": 0.0,
+      "false_alarms_per_hr": "N/A",
+      "mean_detection_delay_sec": "N/A",
+      "event_recall_pct": "N/A",
+      "fallback_activation_rate_pct": 0.0,
+      "clear_glasses_false_occ_pct": "N/A",
+      "occlusion_precision": "N/A (0 dark-sunglasses GT)",
+      "occlusion_recall": "N/A (0 dark-sunglasses GT)"
+    }
+  ],
+  "pose_stability_breakdown": {
+    "UTA-RLDD_C": [
+      {
+        "bin": "pitch < -15 deg",
+        "alert_samples": 7,
+        "ear_mean": 0.3022,
+        "ear_std": 0.0275,
+        "geom_below_thresh_pct": 28.57
+      },
+      {
+        "bin": "-15 <= pitch < -5 deg",
+        "alert_samples": 171,
+        "ear_mean": 0.3016,
+        "ear_std": 0.0291,
+        "geom_below_thresh_pct": 22.81
+      },
+      {
+        "bin": "-5 <= pitch < 5 deg (neutral)",
+        "alert_samples": 250,
+        "ear_mean": 0.2929,
+        "ear_std": 0.0389,
+        "geom_below_thresh_pct": 48.0
+      },
+      {
+        "bin": "pitch >= 5 deg",
+        "alert_samples": 28,
+        "ear_mean": 0.3017,
+        "ear_std": 0.0404,
+        "geom_below_thresh_pct": 39.29
+      }
+    ],
+    "UTA-RLDD_D": [
+      {
+        "bin": "pitch < -15 deg",
+        "alert_samples": 7,
+        "ear_mean": 0.3022,
+        "ear_std": 0.0275,
+        "geom_below_thresh_pct": 28.57
+      },
+      {
+        "bin": "-15 <= pitch < -5 deg",
+        "alert_samples": 171,
+        "ear_mean": 0.3016,
+        "ear_std": 0.0291,
+        "geom_below_thresh_pct": 22.81
+      },
+      {
+        "bin": "-5 <= pitch < 5 deg (neutral)",
+        "alert_samples": 250,
+        "ear_mean": 0.2929,
+        "ear_std": 0.0389,
+        "geom_below_thresh_pct": 48.0
+      },
+      {
+        "bin": "pitch >= 5 deg",
+        "alert_samples": 28,
+        "ear_mean": 0.3017,
+        "ear_std": 0.0404,
+        "geom_below_thresh_pct": 39.29
+      }
+    ],
+    "UTA-RLDD_E": [
+      {
+        "bin": "pitch < -15 deg",
+        "alert_samples": 7,
+        "ear_mean": 0.3022,
+        "ear_std": 0.0275,
+        "geom_below_thresh_pct": 28.57
+      },
+      {
+        "bin": "-15 <= pitch < -5 deg",
+        "alert_samples": 171,
+        "ear_mean": 0.3016,
+        "ear_std": 0.0291,
+        "geom_below_thresh_pct": 22.81
+      },
+      {
+        "bin": "-5 <= pitch < 5 deg (neutral)",
+        "alert_samples": 250,
+        "ear_mean": 0.2929,
+        "ear_std": 0.0389,
+        "geom_below_thresh_pct": 48.0
+      },
+      {
+        "bin": "pitch >= 5 deg",
+        "alert_samples": 28,
+        "ear_mean": 0.3017,
+        "ear_std": 0.0404,
+        "geom_below_thresh_pct": 39.29
+      }
+    ],
+    "UTA-RLDD_F": [
+      {
+        "bin": "pitch < -15 deg",
+        "alert_samples": 7,
+        "ear_mean": 0.3022,
+        "ear_std": 0.0275,
+        "geom_below_thresh_pct": 28.57
+      },
+      {
+        "bin": "-15 <= pitch < -5 deg",
+        "alert_samples": 171,
+        "ear_mean": 0.3016,
+        "ear_std": 0.0291,
+        "geom_below_thresh_pct": 22.81
+      },
+      {
+        "bin": "-5 <= pitch < 5 deg (neutral)",
+        "alert_samples": 250,
+        "ear_mean": 0.2929,
+        "ear_std": 0.0389,
+        "geom_below_thresh_pct": 48.0
+      },
+      {
+        "bin": "pitch >= 5 deg",
+        "alert_samples": 28,
+        "ear_mean": 0.3017,
+        "ear_std": 0.0404,
+        "geom_below_thresh_pct": 39.29
+      }
+    ],
+    "UTA-RLDD_G": [
+      {
+        "bin": "pitch < -15 deg",
+        "alert_samples": 7,
+        "ear_mean": 0.3022,
+        "ear_std": 0.0275,
+        "geom_below_thresh_pct": 28.57
+      },
+      {
+        "bin": "-15 <= pitch < -5 deg",
+        "alert_samples": 171,
+        "ear_mean": 0.3016,
+        "ear_std": 0.0291,
+        "geom_below_thresh_pct": 22.81
+      },
+      {
+        "bin": "-5 <= pitch < 5 deg (neutral)",
+        "alert_samples": 250,
+        "ear_mean": 0.2929,
+        "ear_std": 0.0389,
+        "geom_below_thresh_pct": 48.0
+      },
+      {
+        "bin": "pitch >= 5 deg",
+        "alert_samples": 28,
+        "ear_mean": 0.3017,
+        "ear_std": 0.0404,
+        "geom_below_thresh_pct": 39.29
+      }
+    ]
+  },
+  "unresolved_limitations": [
+    "No continuous full-length driving videos (.mp4/.avi) with frame-level event onset/offset timestamps exist locally for NTHU-DDD or UTA-RLDD; temporal metrics (False Alarms/hour, Detection Delay, Drowsiness Event Recall) MUST be marked N/A until continuous video datasets are acquired.",
+    "Extracted NTHU-DDD .jpg files are subsampled keyframes with frame-index gaps of 1 to 32 frames (max 1.067 s at 30 FPS), which breaks continuous multi-second persistence timers and prevents true temporal state-machine benchmarking.",
+    "Zero dark-sunglasses ground-truth samples exist in local MRL, NTHU-DDD, or UTA-RLDD subsets (NTHU-DDD 'glasses' contains clear prescription eyeglasses only). Consequently, Occlusion Detection Precision/Recall and Occluded Drowsiness Recall cannot yet be reported empirically.",
+    "MRL Eye Dataset train/val/test folders share all 37 subjects (random image-level split); CNN test accuracy measures within-subject generalization rather than unseen-driver generalization.",
+    "YawDD is absent locally, limiting dedicated oral/yawning temporal validation.",
+    "UTA-RLDD on disk consists of static unordered images overlapping filename batches across splits; personalized 5-second calibration (C) and temporal persistence (F/G) cannot execute on static frames."
+  ]
+}

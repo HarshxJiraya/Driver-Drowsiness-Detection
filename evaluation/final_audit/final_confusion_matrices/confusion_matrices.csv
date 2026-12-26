@@ -1,0 +1,19 @@
+id,title,track,labels_neg,labels_pos,tn,fp,fn,tp,total,prec_pct,rec_pct,fpr_pct
+CM1_MRL_test_TFLite,"Track 1: MRL data/test (TFLite)
+Human Eye GT (n=16,970)",Track 1: Eye-State Classification (Within-Subject),Awake,Sleepy,8521,59,101,8289,16970,99.29,98.8,0.69
+CM2_MRL_Subject_Independent,"Track 1: MRL s0032-s0037 (Unseen)
+Human Eye GT (n=1,586)",Track 1: Eye-State Classification (Subject-Independent),Awake,Sleepy,831,69,53,633,1586,90.17,92.27,7.67
+CM3_UTA_val_EarlyExit,"Track 2: UTA-RLDD/val (n=1,824)
+Early-Exit Default (t=0.28)",Track 2: Validation Split (Video Fatigue Labels),Active,Fatigue,911,1,685,227,1824,99.56,24.89,0.11
+CM4_UTA_val_AlwaysOn,"Track 2: UTA-RLDD/val (n=1,824)
+Always-On (No Early-Exit, 3x FP)",Track 2: Validation Split (Video Fatigue Labels),Active,Fatigue,909,3,685,227,1824,98.7,24.89,0.33
+CM5_UTA_test_ConfigG,"Track 2: UTA-RLDD/test (n=909)
+Untouched Split, Config G",Track 2: Untouched Test Split (Video Fatigue Labels),Active,Fatigue,456,0,340,113,909,100.0,24.94,0.0
+CM6_NTHU_18k_ConfigDE,"Track 2: NTHU 18k (n=16,756)
+Config D/E (Frame-Level Clip Labels)",Track 2: Frame-Level System (Clip Behavior Labels),Not-Drowsy,Drowsy,6212,1553,5179,3812,16756,71.05,42.4,20.0
+CM7_NTHU_18k_ConfigG_Sparse,"Track 3-Sparse: NTHU 18k (n=16,756)
+Config G Temporal (.jpg Keyframes)",Track 3-Sparse: Temporal Filter on Keyframes,Not-Drowsy,Drowsy,7369,396,8168,823,16756,67.51,9.15,5.1
+CM8_NTHU_18k_EAR_Proxy_Only,"Track 1-Proxy: NTHU 18k EAR<=0.18
+(n=5,907; Proxy NOT Eye GT)",Track 1-Proxy: EAR<=0.18 Geometric Proxy,"Alert-Clip
+(Blinks)","Drowsy-Clip
+(Proxy)",441,1308,604,3554,5907,73.1,85.47,74.79

@@ -4,7 +4,18 @@ __pycache__/
 test/
 src/__pycache__/
 output/
-evaluation/
-notebooks/
 model/MRL_subject_indep.keras
 model/MRL_subject_indep.tflite
+
+# Report, paper, flowchart, and plot-only generator scripts
+evaluation/build_revised_paper.py
+evaluation/generate_conclusion_future_work_pdf.py
+evaluation/generate_corrected_flowchart.py
+evaluation/generate_corrected_protocol_pdf.py
+evaluation/generate_final_audit_pdf.py
+evaluation/generate_methodology_concise_docs.py
+evaluation/generate_paper_figures.py
+evaluation/generate_prepub_pdf.py
+evaluation/generate_results_concise_docs.py
+evaluation/generate_results_discussion_pdf.py
+evaluation/regenerate_corrected_plots.py

@@ -1,0 +1,9 @@
+dataset,config,backend,total_frames,scored_frames,faces_detected,cnn_invocation_rate_pct,geom_early_exit_pct,occlusion_skip_pct,total_cnn_skip_rate_pct,replayed_avg_ms,replayed_p50_ms,replayed_p95_ms,replayed_fps,tp,fp,tn,fn,precision_pct,recall_pct,f1_pct,accuracy_pct,fpr_pct,clear_glasses_false_occ_pct,false_alarms_per_hr,mean_detection_delay_sec,event_recall_pct
+NTHU-DDD (Full 18k),EAR_ONLY,Geometry-Only,18000,16756,17785,0.0,100.0,0.0,100.0,13.88,13.27,19.33,72.04,7550,4886,2879,1441,60.71,83.97,70.47,62.24,62.92,0.0,N/A,N/A,N/A
+NTHU-DDD (Full 18k),A,TFLite-XNNPACK (18k replay),18000,16756,17785,100.0,0.0,0.0,0.0,60.18,59.52,72.27,16.62,3891,1760,6005,5100,68.86,43.28,53.15,59.06,22.67,0.0,N/A,N/A,N/A
+NTHU-DDD (Full 18k),B,TFLite-XNNPACK (18k replay),18000,16756,17785,74.21,25.79,0.0,25.79,48.55,58.16,70.54,20.6,3890,1701,6064,5101,69.58,43.27,53.35,59.41,21.91,0.0,N/A,N/A,N/A
+NTHU-DDD (Full 18k),C,TFLite-XNNPACK (18k replay),18000,16756,17785,63.13,36.87,0.0,36.87,43.41,56.82,69.83,23.04,3812,1561,6204,5179,70.95,42.4,53.08,59.78,20.1,0.0,N/A,N/A,N/A
+NTHU-DDD (Full 18k),D,TFLite-XNNPACK (18k replay),18000,16756,17785,61.7,38.3,0.0,38.3,42.75,56.6,69.82,23.39,3812,1553,6212,5179,71.05,42.4,53.11,59.82,20.0,0.0,N/A,N/A,N/A
+NTHU-DDD (Full 18k),E,TFLite-XNNPACK (18k replay),18000,16756,17785,61.7,38.3,0.0,38.3,42.75,56.6,69.82,23.39,3812,1553,6212,5179,71.05,42.4,53.11,59.82,20.0,0.0,N/A,N/A,N/A
+NTHU-DDD (Full 18k),F,TFLite-XNNPACK (18k replay),18000,16756,17785,61.7,38.3,0.0,38.3,42.75,56.6,69.82,23.39,823,396,7369,8168,67.51,9.15,16.12,48.89,5.1,0.0,N/A,N/A,N/A
+NTHU-DDD (Full 18k),G,TFLite-XNNPACK (18k replay),18000,16756,17785,61.7,38.3,0.0,38.3,42.75,56.6,69.82,23.39,823,396,7369,8168,67.51,9.15,16.12,48.89,5.1,0.0,N/A,N/A,N/A

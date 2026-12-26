@@ -1,0 +1,26 @@
+{
+  "continuous_closure": {
+    "first_prolonged_eye_s": 2.033,
+    "first_drowsy_alert_s": 3.567,
+    "additive_latency_s": 3.567
+  },
+  "normal_blinks": {
+    "duration_s": 15.0,
+    "blink_len_s": 0.25,
+    "false_alert_frames": 0
+  },
+  "single_glitch_reset": {
+    "total_closed_4p9s_with_2_glitches_alerted": true,
+    "max_drowsy_timer_reached_s": 2.967
+  },
+  "missing_face_gap": {
+    "eye_closed_dur_across_gap_s": 2.7,
+    "status_after_gap_plus_1p2s": "Drowsy",
+    "drowsy_dur_s": 1.9
+  },
+  "occlusion_fallback": {
+    "occluded_yawn_first_alert_s": 4.567,
+    "occluded_compound_nod_yawn_first_alert_s": 2.567,
+    "occluded_compound_reason": "Head Nodding (Microsleep) + Compound Head-Droop & Yawn"
+  }
+}
