@@ -50,13 +50,20 @@ A lightweight, CPU-friendly driver drowsiness and distraction monitoring system 
 
 ```text
 .
-├── main.py                     # Main application entrypoint (live camera or video file)
+├── main.py                     # Offline Edge entrypoint (live webcam / video + hardware alarm)
+├── requirements-edge.txt       # Dependencies for offline edge execution
+├── web/                        # Isolated WebSocket showcase wrapper (browser camera + Web Audio)
+│   ├── app.py                  # FastAPI + WebSocket server (/ws/monitor, /health)
+│   └── static/index.html       # Browser client UI & Canvas HUD
+├── requirements-web.txt        # Dependencies for web/container deployment
+├── Dockerfile                  # Container image for cloud web demo (HF Spaces / Render / Railway)
 ├── model/
 │   ├── face_landmarker.task    # MediaPipe 478 3D landmark model (3.58 MB)
 │   ├── MRL_fineTuned.tflite    # TFLite CNN (4.49 MB)
 │   └── MRL_fineTuned.keras     # Keras model (41.46 MB)
-├── src/                        # Core vision, pose, calibration, occlusion, and alarm modules
-├── evaluation/                 # Audited ablation harness, 18k evaluator, stats & plots, final_audit reports
+├── src/                        # Shared core pipeline, vision, pose, calibration, occlusion, and alarm
+├── notebooks/                  # EDA, training, and evaluation notebooks
+├── evaluation/                 # Audited ablation harness, 18k evaluator, and final_audit reports
 └── test/                       # Complete unit & integration verification suite
 ```
 
@@ -64,17 +71,24 @@ A lightweight, CPU-friendly driver drowsiness and distraction monitoring system 
 
 ## Getting Started
 
-### Installation
+### Track 1: Offline Edge Execution (Default)
 ```bash
-pip install opencv-python mediapipe tensorflow numpy psutil matplotlib
-```
-
-### Running Live Detection
-```bash
+pip install -r requirements-edge.txt
 python main.py                    # Live webcam with 5s calibration & TFLite XNNPACK
 python main.py --source demo.mp4  # Pre-recorded video file
 python main.py --show-axes        # Render 3D head pose axes
 python main.py --no-calib         # Static thresholds
+```
+
+### Track 2: Web Demo Deployment (FastAPI + WebSocket / Docker)
+```bash
+pip install -r requirements-web.txt
+uvicorn web.app:app --host 0.0.0.0 --port 7860
+```
+Or via Docker:
+```bash
+docker build -t drowsiness-web .
+docker run -p 7860:7860 drowsiness-web
 ```
 
 ### Running Verification Tests & Audited Evaluation

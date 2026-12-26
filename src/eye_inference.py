@@ -1,7 +1,25 @@
+import threading
 from pathlib import Path
 import cv2
 import numpy as np
-import tensorflow as tf
+
+
+def _load_tflite_interpreter():
+    """Load the lightest available TFLite Interpreter (Edge LiteRT -> tflite-runtime -> TensorFlow)."""
+    try:
+        from ai_edge_litert.interpreter import Interpreter
+        return Interpreter, "ai-edge-litert"
+    except ImportError:
+        pass
+
+    try:
+        from tflite_runtime.interpreter import Interpreter
+        return Interpreter, "tflite-runtime"
+    except ImportError:
+        pass
+
+    import tensorflow as tf
+    return tf.lite.Interpreter, "tensorflow-lite"
 
 
 class EyeInference:
@@ -16,6 +34,7 @@ class EyeInference:
             0: "Awake",
             1: "Sleepy"
         }
+        self._lock = threading.Lock()
 
         model_dir = Path(__file__).resolve().parent.parent / "model"
         tflite_path = model_dir / "MRL_fineTuned.tflite"
@@ -36,7 +55,8 @@ class EyeInference:
 
         if self.is_tflite:
             print(f"Loading high-speed TFLite model from {self.model_path.name}...")
-            self.interpreter = tf.lite.Interpreter(model_path=str(self.model_path))
+            interpreter_cls, self.runtime_backend = _load_tflite_interpreter()
+            self.interpreter = interpreter_cls(model_path=str(self.model_path))
             self.input_details = self.interpreter.get_input_details()
             self.output_details = self.interpreter.get_output_details()
             self.input_index = self.input_details[0]["index"]
@@ -53,9 +73,11 @@ class EyeInference:
             dummy_batch = np.zeros((2, *self.image_size, 3), dtype=np.float32)
             self.interpreter.set_tensor(self.input_index, dummy_batch)
             self.interpreter.invoke()
-            print("TFLite model loaded and warmed up successfully (XNNPACK accelerated).")
+            print(f"TFLite model loaded and warmed up successfully ({self.runtime_backend}, XNNPACK accelerated).")
         else:
+            import tensorflow as tf
             print(f"Loading Keras model from {self.model_path.name}...")
+            self.runtime_backend = "keras"
             self.model = tf.keras.models.load_model(self.model_path)
 
             # Warm up model to eliminate first-frame execution latency
@@ -81,21 +103,22 @@ class EyeInference:
         return batch
 
     def _infer_batch(self, batch):
-        """Run batch inference on preprocessed tensor."""
-        if self.is_tflite:
-            batch_size = batch.shape[0]
-            if batch_size != self._allocated_batch_size:
-                self.interpreter.resize_tensor_input(
-                    self.input_index, [batch_size, self.image_size[0], self.image_size[1], 3]
-                )
-                self.interpreter.allocate_tensors()
-                self._allocated_batch_size = batch_size
+        """Run batch inference on preprocessed tensor (thread-safe for shared instances)."""
+        with self._lock:
+            if self.is_tflite:
+                batch_size = batch.shape[0]
+                if batch_size != self._allocated_batch_size:
+                    self.interpreter.resize_tensor_input(
+                        self.input_index, [batch_size, self.image_size[0], self.image_size[1], 3]
+                    )
+                    self.interpreter.allocate_tensors()
+                    self._allocated_batch_size = batch_size
 
-            self.interpreter.set_tensor(self.input_index, batch)
-            self.interpreter.invoke()
-            return self.interpreter.get_tensor(self.output_index)
-        else:
-            return self.model(batch, training=False).numpy()
+                self.interpreter.set_tensor(self.input_index, batch)
+                self.interpreter.invoke()
+                return self.interpreter.get_tensor(self.output_index).copy()
+            else:
+                return self.model(batch, training=False).numpy()
 
     def _format_prediction(self, probability_sleepy):
         if probability_sleepy >= 0.5:

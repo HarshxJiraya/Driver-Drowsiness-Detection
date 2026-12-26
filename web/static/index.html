@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Driver Drowsiness Detection — Live Web Demo</title>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --panel: #121932;
+      --border: #232d52;
+      --text: #e6ecff;
+      --muted: #93a3c8;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+      --accent: #3b82f6;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+    header {
+      padding: 16px 24px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: rgba(18, 25, 50, 0.85);
+    }
+    header h1 {
+      margin: 0;
+      font-size: 1.15rem;
+      font-weight: 650;
+      letter-spacing: 0.2px;
+    }
+    header .sub {
+      color: var(--muted);
+      font-size: 0.82rem;
+      margin-top: 2px;
+    }
+    .badge {
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: #0f162c;
+      color: var(--muted);
+    }
+    .badge.ok { color: var(--ok); border-color: rgba(34,197,94,.4); }
+    .badge.warn { color: var(--warn); border-color: rgba(245,158,11,.4); }
+    .badge.danger { color: var(--danger); border-color: rgba(239,68,68,.5); background: rgba(239,68,68,.12); }
+
+    main {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 20px;
+      display: grid;
+      grid-template-columns: 1.35fr 1fr;
+      gap: 20px;
+    }
+    @media (max-width: 900px) {
+      main { grid-template-columns: 1fr; }
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+    }
+    .stage {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      background: #050814;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    video { display: none; }
+    canvas#view {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+    .placeholder {
+      position: absolute;
+      text-align: center;
+      color: var(--muted);
+      padding: 20px;
+      font-size: 0.92rem;
+    }
+    .controls {
+      margin-top: 14px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+    button {
+      border: none;
+      border-radius: 9px;
+      padding: 10px 16px;
+      font-weight: 600;
+      font-size: 0.9rem;
+      cursor: pointer;
+      color: #fff;
+      background: var(--accent);
+      transition: opacity 0.15s;
+    }
+    button:hover { opacity: 0.9; }
+    button.stop { background: var(--danger); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    label.toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.84rem;
+      color: var(--muted);
+      background: #0e1429;
+      border: 1px solid var(--border);
+      padding: 7px 11px;
+      border-radius: 9px;
+      cursor: pointer;
+    }
+
+    .status-banner {
+      padding: 14px 16px;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+      background: #0e1429;
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .status-banner.drowsy {
+      border-color: rgba(239,68,68,.65);
+      background: rgba(239,68,68,.15);
+    }
+    .status-banner.awake {
+      border-color: rgba(34,197,94,.45);
+      background: rgba(34,197,94,.08);
+    }
+    .status-title {
+      font-size: 1.25rem;
+      font-weight: 700;
+    }
+    .status-reason {
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+    .metric {
+      background: #0e1429;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+    .metric .k { font-size: 0.75rem; color: var(--muted); }
+    .metric .v { font-size: 1.02rem; font-weight: 650; margin-top: 3px; }
+
+    .calib-wrap {
+      margin-top: 12px;
+      background: #0e1429;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+    .bar-bg {
+      height: 8px;
+      background: #1c2547;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 6px;
+    }
+    .bar-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--accent);
+      transition: width 0.2s;
+    }
+    .bar-fill.done { background: var(--ok); }
+    .note {
+      margin-top: 12px;
+      font-size: 0.78rem;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Context-Aware & Occlusion-Resilient Driver Vigilance</h1>
+      <div class="sub">WebSocket Showcase Wrapper over Offline Edge AI Pipeline (MediaPipe + TFLite XNNPACK)</div>
+    </div>
+    <span id="connBadge" class="badge">Disconnected</span>
+  </header>
+
+  <main>
+    <section class="card">
+      <div class="stage">
+        <video id="video" playsinline muted></video>
+        <canvas id="view" width="640" height="480"></canvas>
+        <div id="placeholder" class="placeholder">
+          Click <strong>Start Monitoring</strong> and allow camera access to begin 5s adaptive calibration.
+        </div>
+      </div>
+
+      <div class="controls">
+        <button id="toggleBtn">Start Monitoring</button>
+        <label class="toggle"><input type="checkbox" id="calibChk" checked /> 5s Self-Calibration</label>
+        <label class="toggle"><input type="checkbox" id="alarmChk" checked /> Browser Alarm</label>
+        <label class="toggle"><input type="checkbox" id="mirrorChk" checked /> Mirror Video</label>
+      </div>
+    </section>
+
+    <section class="card">
+      <div id="statusBanner" class="status-banner">
+        <div>
+          <div id="statusText" class="status-title">IDLE</div>
+          <div id="reasonText" class="status-reason">Waiting for camera stream...</div>
+        </div>
+        <span id="modeBadge" class="badge">FULL_VISION</span>
+      </div>
+
+      <div class="grid">
+        <div class="metric"><div class="k">Left Eye</div><div id="mLeft" class="v">--</div></div>
+        <div class="metric"><div class="k">Right Eye</div><div id="mRight" class="v">--</div></div>
+        <div class="metric"><div class="k">EAR / Dynamic Thresh</div><div id="mEar" class="v">--</div></div>
+        <div class="metric"><div class="k">MAR / Dynamic Thresh</div><div id="mMar" class="v">--</div></div>
+        <div class="metric"><div class="k">Head Pose (P / Y / R)</div><div id="mPose" class="v">--</div></div>
+        <div class="metric"><div class="k">Timers (Eye / Yawn / Nod)</div><div id="mTimers" class="v">--</div></div>
+        <div class="metric"><div class="k">Server / Round-Trip</div><div id="mLat" class="v">--</div></div>
+        <div class="metric"><div class="k">Stream FPS</div><div id="mFps" class="v">--</div></div>
+      </div>
+
+      <div class="calib-wrap">
+        <div style="display:flex;justify-content:space-between;font-size:.8rem;color:var(--muted);">
+          <span id="calibLabel">Adaptive Baseline Calibration</span>
+          <span id="calibPct">0%</span>
+        </div>
+        <div class="bar-bg"><div id="calibBar" class="bar-fill"></div></div>
+      </div>
+
+      <div class="note">
+        Frames are sent via WebSocket as compressed JPEGs (1-in-flight pacing) so latency never queues up.
+        Browser plays the alert tone locally using Web Audio API whenever <code>STATUS == DROWSY</code>.
+      </div>
+    </section>
+  </main>
+
+  <canvas id="capture" width="480" height="360" style="display:none;"></canvas>
+
+  <script>
+    const video = document.getElementById("video");
+    const viewCanvas = document.getElementById("view");
+    const viewCtx = viewCanvas.getContext("2d");
+    const capCanvas = document.getElementById("capture");
+    const capCtx = capCanvas.getContext("2d");
+
+    const toggleBtn = document.getElementById("toggleBtn");
+    const calibChk = document.getElementById("calibChk");
+    const alarmChk = document.getElementById("alarmChk");
+    const mirrorChk = document.getElementById("mirrorChk");
+    const placeholder = document.getElementById("placeholder");
+    const connBadge = document.getElementById("connBadge");
+    const statusBanner = document.getElementById("statusBanner");
+    const statusText = document.getElementById("statusText");
+    const reasonText = document.getElementById("reasonText");
+    const modeBadge = document.getElementById("modeBadge");
+
+    const mLeft = document.getElementById("mLeft");
+    const mRight = document.getElementById("mRight");
+    const mEar = document.getElementById("mEar");
+    const mMar = document.getElementById("mMar");
+    const mPose = document.getElementById("mPose");
+    const mTimers = document.getElementById("mTimers");
+    const mLat = document.getElementById("mLat");
+    const mFps = document.getElementById("mFps");
+    const calibLabel = document.getElementById("calibLabel");
+    const calibPct = document.getElementById("calibPct");
+    const calibBar = document.getElementById("calibBar");
+
+    let running = false;
+    let stream = null;
+    let ws = null;
+    let inFlight = false;
+    let lastSendTs = 0;
+    let latestResult = null;
+    let fpsCounter = 0;
+    let fpsWindowStart = performance.now();
+    let currentFps = 0;
+
+    // Web Audio API alarm (1000 Hz beep, 400ms on / 200ms off)
+    let audioCtx = null;
+    let alarmTimer = null;
+
+    function ensureAudioContext() {
+      if (!audioCtx) {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (AudioCtx) audioCtx = new AudioCtx();
+      }
+      if (audioCtx && audioCtx.state === "suspended") {
+        audioCtx.resume();
+      }
+    }
+
+    function playSingleBeep() {
+      if (!audioCtx || !alarmChk.checked) return;
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(1000, now);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.exponentialRampToValueAtTime(0.35, now + 0.02);
+      gain.gain.setValueAtTime(0.35, now + 0.38);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.40);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + 0.41);
+    }
+
+    function setAlarmActive(active) {
+      if (active && alarmChk.checked) {
+        if (!alarmTimer) {
+          playSingleBeep();
+          alarmTimer = setInterval(playSingleBeep, 600);
+        }
+      } else if (alarmTimer) {
+        clearInterval(alarmTimer);
+        alarmTimer = null;
+      }
+    }
+
+    function setConnState(label, cls) {
+      connBadge.textContent = label;
+      connBadge.className = "badge" + (cls ? " " + cls : "");
+    }
+
+    function updateTelemetry(res, rttMs) {
+      if (res.error) {
+        reasonText.textContent = "Server error: " + res.error;
+        return;
+      }
+
+      fpsCounter += 1;
+      const now = performance.now();
+      if (now - fpsWindowStart >= 1000) {
+        currentFps = (fpsCounter * 1000) / (now - fpsWindowStart);
+        fpsCounter = 0;
+        fpsWindowStart = now;
+      }
+
+      mLat.textContent = `${res.server_latency_ms ?? "--"} ms / ${Math.round(rttMs)} ms`;
+      mFps.textContent = `${currentFps.toFixed(1)} FPS`;
+
+      if (res.calibration) {
+        const pct = Math.round(res.calibration.progress_pct || 0);
+        calibPct.textContent = res.calibration.enabled ? `${pct}%` : "Disabled";
+        calibBar.style.width = res.calibration.enabled ? `${pct}%` : "0%";
+        if (res.calibration.is_calibrated) {
+          calibBar.classList.add("done");
+          calibLabel.textContent = `Calibrated (Base EAR ${res.calibration.base_ear_thresh.toFixed(2)})`;
+        } else {
+          calibBar.classList.remove("done");
+          calibLabel.textContent = res.calibration.enabled ? "Calibrating Baseline..." : "Calibration Disabled";
+        }
+      }
+
+      if (!res.face_detected) {
+        statusBanner.className = "status-banner";
+        statusText.textContent = "NO FACE";
+        reasonText.textContent = "Center your face in the camera frame";
+        modeBadge.textContent = "NO_FACE";
+        modeBadge.className = "badge warn";
+        setAlarmActive(false);
+        return;
+      }
+
+      const isDrowsy = res.status === "Drowsy";
+      statusBanner.className = "status-banner " + (isDrowsy ? "drowsy" : "awake");
+      statusText.textContent = res.status.toUpperCase();
+      reasonText.textContent = isDrowsy ? `Trigger: ${res.trigger_reason}` : "Driver attentive";
+      modeBadge.textContent = res.mode;
+      modeBadge.className = "badge " + (res.is_occluded ? "warn" : (isDrowsy ? "danger" : "ok"));
+
+      mLeft.textContent = `${res.left_eye.label} (${Math.round(res.left_eye.confidence * 100)}%)`;
+      mRight.textContent = `${res.right_eye.label} (${Math.round(res.right_eye.confidence * 100)}%)`;
+      mEar.textContent = `${res.ear.avg.toFixed(2)} / ${res.ear.thresh.toFixed(2)}`;
+      mMar.textContent = `${res.mar.value.toFixed(2)} / ${res.mar.thresh.toFixed(2)}`;
+      mPose.textContent = `${res.pose.pitch.toFixed(1)} / ${res.pose.yaw.toFixed(1)} / ${res.pose.roll.toFixed(1)}`;
+      mTimers.textContent = `${res.timers.eye_closed_duration.toFixed(1)}s / ${res.timers.yawn_duration.toFixed(1)}s / ${res.timers.nod_duration.toFixed(1)}s`;
+
+      setAlarmActive(isDrowsy);
+    }
+
+    function drawOverlay() {
+      if (!running) return;
+      if (video.readyState >= 2) {
+        const w = viewCanvas.width;
+        const h = viewCanvas.height;
+        viewCtx.save();
+        if (mirrorChk.checked) {
+          viewCtx.translate(w, 0);
+          viewCtx.scale(-1, 1);
+        }
+        viewCtx.drawImage(video, 0, 0, w, h);
+        viewCtx.restore();
+
+        if (latestResult && latestResult.face_detected) {
+          const sx = w / latestResult.frame_width;
+          const sy = h / latestResult.frame_height;
+          const boxes = [latestResult.left_eye.box, latestResult.right_eye.box];
+          let color = "#22c55e";
+          if (latestResult.is_occluded) color = "#f59e0b";
+          else if (latestResult.left_eye.closed || latestResult.right_eye.closed) color = "#ef4444";
+
+          viewCtx.strokeStyle = color;
+          viewCtx.lineWidth = 3;
+          for (const [x1, x2, y1, y2] of boxes) {
+            const dx1 = mirrorChk.checked ? (w - x2 * sx) : (x1 * sx);
+            const bw = (x2 - x1) * sx;
+            const dy1 = y1 * sy;
+            const bh = (y2 - y1) * sy;
+            viewCtx.strokeRect(dx1, dy1, bw, bh);
+          }
+
+          if (latestResult.is_occluded) {
+            viewCtx.fillStyle = "rgba(245, 158, 11, 0.9)";
+            viewCtx.font = "bold 16px system-ui, sans-serif";
+            viewCtx.fillText("SUNGLASSES DETECTED — FALLBACK ACTIVE", 16, 30);
+          }
+        } else if (latestResult && !latestResult.face_detected) {
+          viewCtx.fillStyle = "rgba(239, 68, 68, 0.95)";
+          viewCtx.font = "bold 24px system-ui, sans-serif";
+          viewCtx.fillText("NO FACE DETECTED", 20, 40);
+        }
+      }
+      requestAnimationFrame(drawOverlay);
+    }
+
+    function pumpFrame() {
+      if (!running || !ws || ws.readyState !== WebSocket.OPEN) return;
+      if (inFlight || video.readyState < 2) {
+        setTimeout(pumpFrame, 15);
+        return;
+      }
+
+      const w = capCanvas.width;
+      const h = capCanvas.height;
+      capCtx.drawImage(video, 0, 0, w, h);
+      inFlight = true;
+      lastSendTs = performance.now();
+
+      capCanvas.toBlob(
+        (blob) => {
+          if (!running || !ws || ws.readyState !== WebSocket.OPEN || !blob) {
+            inFlight = false;
+            return;
+          }
+          ws.send(blob);
+        },
+        "image/jpeg",
+        0.65
+      );
+    }
+
+    async function startMonitoring() {
+      ensureAudioContext();
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: { width: { ideal: 640 }, height: { ideal: 480 }, facingMode: "user" },
+          audio: false,
+        });
+      } catch (err) {
+        reasonText.textContent = "Camera permission denied or unavailable: " + err.message;
+        return;
+      }
+
+      video.srcObject = stream;
+      await video.play();
+      placeholder.style.display = "none";
+
+      const proto = location.protocol === "https:" ? "wss:" : "ws:";
+      const noCalib = !calibChk.checked;
+      const wsUrl = `${proto}//${location.host}/ws/monitor?no_calib=${noCalib}`;
+
+      setConnState("Connecting...", "warn");
+      ws = new WebSocket(wsUrl);
+
+      ws.onopen = () => {
+        running = true;
+        inFlight = false;
+        latestResult = null;
+        fpsCounter = 0;
+        fpsWindowStart = performance.now();
+        toggleBtn.textContent = "Stop Monitoring";
+        toggleBtn.classList.add("stop");
+        calibChk.disabled = true;
+        setConnState("Live", "ok");
+        requestAnimationFrame(drawOverlay);
+        pumpFrame();
+      };
+
+      ws.onmessage = (event) => {
+        const rtt = performance.now() - lastSendTs;
+        inFlight = false;
+        try {
+          latestResult = JSON.parse(event.data);
+          updateTelemetry(latestResult, rtt);
+        } catch (e) {
+          console.error("Invalid server JSON", e);
+        }
+        if (running) pumpFrame();
+      };
+
+      ws.onerror = () => {
+        setConnState("Error", "danger");
+      };
+
+      ws.onclose = () => {
+        stopMonitoring();
+      };
+    }
+
+    function stopMonitoring() {
+      running = false;
+      inFlight = false;
+      setAlarmActive(false);
+
+      if (ws) {
+        if (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING) {
+          ws.close();
+        }
+        ws = null;
+      }
+      if (stream) {
+        stream.getTracks().forEach((t) => t.stop());
+        stream = null;
+      }
+      video.srcObject = null;
+      viewCtx.clearRect(0, 0, viewCanvas.width, viewCanvas.height);
+      placeholder.style.display = "block";
+      toggleBtn.textContent = "Start Monitoring";
+      toggleBtn.classList.remove("stop");
+      calibChk.disabled = false;
+      setConnState("Disconnected", "");
+      statusBanner.className = "status-banner";
+      statusText.textContent = "IDLE";
+      reasonText.textContent = "Monitoring stopped.";
+    }
+
+    toggleBtn.addEventListener("click", () => {
+      if (running) stopMonitoring();
+      else startMonitoring();
+    });
+  </script>
+</body>
+</html>
