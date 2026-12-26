@@ -6,6 +6,7 @@
 [![Status](https://img.shields.io/badge/Tests-100%25%20Passing-brightgreen.svg)]()
 
 A lightweight, CPU-friendly driver drowsiness and distraction monitoring system combining geometric ocular/oral ratios (`EAR`, `MAR`), EfficientNet-B0 eye-state classification, `solvePnP` 3D head pose estimation, robust self-calibration (`Median/MAD`), and facial-skin-normalized periocular occlusion detection.
+Deploy Link - https://driver-drowsiness-detection-n4ud.onrender.com/
 
 ---
 
