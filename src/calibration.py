@@ -58,11 +58,13 @@ class CalibrationManager:
         self.is_calibrated = False
         self.ear_samples = []
         self.mar_samples = []
+        self.pitch_samples = []
 
         # Baseline statistics
         self.mean_ear = default_ear_thresh
         self.std_ear = 0.03
         self.mean_mar = 0.20
+        self.baseline_pitch = 0.0
         self.base_ear_thresh = default_ear_thresh
         self.base_mar_thresh = default_mar_thresh
 
@@ -96,34 +98,38 @@ class CalibrationManager:
         elapsed = current_time - self.start_time
 
         # Filter out noisy frames during calibration:
-        # Only accept samples when driver is not looking sharply away, yawning, or blinking
+        # Accept alert, non-yawning frames across realistic camera mount pitch/yaw angles.
         head_is_neutral = (abs(pitch) < self.max_pitch_deg) and (abs(yaw) < self.max_yaw_deg)
         mouth_is_closed = mar < 0.45
-        eyes_not_closed = ear > 0.18
+        eyes_not_closed = ear > 0.10
 
         if head_is_neutral and mouth_is_closed and eyes_not_closed:
             self.ear_samples.append(ear)
             self.mar_samples.append(mar)
+            self.pitch_samples.append(pitch)
 
         # Check if calibration window has elapsed with sufficient samples
         if elapsed >= self.calibration_duration and len(self.ear_samples) >= self.min_samples:
             self._finalize_calibration()
 
     def _finalize_calibration(self):
-        """Compute personalized baseline statistics and set dynamic base thresholds."""
-        ear_arr = np.array(self.ear_samples)
-        mar_arr = np.array(self.mar_samples)
+        """Compute robust personalized baseline statistics (Median/MAD) and thresholds."""
+        ear_arr = np.array(self.ear_samples, dtype=np.float64)
+        mar_arr = np.array(self.mar_samples, dtype=np.float64)
 
-        self.mean_ear = float(np.mean(ear_arr))
-        self.std_ear = float(np.std(ear_arr))
-        self.mean_mar = float(np.mean(mar_arr))
+        med_ear = float(np.median(ear_arr))
+        mad_ear = float(np.median(np.abs(ear_arr - med_ear))) * 1.4826
+        self.mean_ear = med_ear
+        self.std_ear = max(0.01, mad_ear)
+        self.mean_mar = float(np.median(mar_arr))
+        self.baseline_pitch = float(np.median(self.pitch_samples)) if self.pitch_samples else 0.0
 
-        # Personalized EAR threshold: ~1.8 standard deviations below resting open-eye mean
-        # Clamped within safe biological limits [0.20, 0.35]
-        calculated_ear_thresh = self.mean_ear - 1.8 * self.std_ear
-        self.base_ear_thresh = float(np.clip(calculated_ear_thresh, 0.20, 0.35))
+        # Personalized EAR threshold: 1.5 * robust MAD below resting open-eye median,
+        # clamped within [0.15, 0.35] to support both narrow- and wide-aperture subjects.
+        calculated_ear_thresh = med_ear - 1.5 * self.std_ear
+        self.base_ear_thresh = float(np.clip(calculated_ear_thresh, 0.15, 0.35))
 
-        # Personalized MAR threshold: mouth resting mean + wide open delta
+        # Personalized MAR threshold: mouth resting median + wide open delta
         calculated_mar_thresh = max(0.55, self.mean_mar + 0.35)
         self.base_mar_thresh = float(np.clip(calculated_mar_thresh, 0.55, 0.75))
 
@@ -131,10 +137,16 @@ class CalibrationManager:
         if self.verbose:
             print(
                 f"[OK] Driver Calibration Complete!\n"
-                f"    Resting EAR: {self.mean_ear:.3f} (+/-{self.std_ear:.3f}) -> Dynamic Threshold: {self.base_ear_thresh:.3f}\n"
-                f"    Resting MAR: {self.mean_mar:.3f} -> Yawn Threshold: {self.base_mar_thresh:.3f}\n"
+                f"    Resting EAR (med): {self.mean_ear:.3f} (MAD={self.std_ear:.3f}) -> Dynamic Threshold: {self.base_ear_thresh:.3f}\n"
+                f"    Resting MAR (med): {self.mean_mar:.3f} -> Yawn Threshold: {self.base_mar_thresh:.3f} | Neutral Pitch: {self.baseline_pitch:.1f} deg\n"
                 f"    Samples Accepted: {len(self.ear_samples)}"
             )
+
+    def get_relative_pitch(self, pitch):
+        """Return camera-mount-normalized pitch angle relative to calibrated neutral baseline."""
+        if not self.is_calibrated:
+            return pitch
+        return pitch - self.baseline_pitch
 
     def get_dynamic_thresholds(self, pitch=0.0):
         """
@@ -152,18 +164,16 @@ class CalibrationManager:
         if not self.is_calibrated:
             return self.default_ear_thresh, self.default_mar_thresh
 
-        # Downward pitch compensation:
-        # Looking down naturally narrows the perceived 2D eye height on camera.
-        # Scale down the threshold smoothly if pitch < 0.
-        if pitch < 0.0:
-            clamped_pitch = max(-45.0, pitch)
+        rel_pitch = self.get_relative_pitch(pitch)
+        if rel_pitch < 0.0:
+            clamped_pitch = max(-45.0, rel_pitch)
             # Scaling fraction between 1.0 (at 0 deg) and 0.75 (at -45 deg)
             compensation = 1.0 - self.pitch_compensation_factor * (abs(clamped_pitch) / 45.0)
             dynamic_ear = self.base_ear_thresh * compensation
         else:
             dynamic_ear = self.base_ear_thresh
 
-        dynamic_ear = float(np.clip(dynamic_ear, 0.18, 0.35))
+        dynamic_ear = float(np.clip(dynamic_ear, 0.14, 0.35))
         return dynamic_ear, self.base_mar_thresh
 
     @property

@@ -1,63 +1,73 @@
 import cv2
 import numpy as np
 
+
 class EyeDetector:
     LEFT_EYE_LANDMARKS = [
-    33, 160, 158, 133, 153, 144
-]
+        33, 160, 158, 133, 153, 144
+    ]
 
     RIGHT_EYE_LANDMARKS = [
         362, 385, 387, 263, 373, 380
     ]
 
-    def __init__(self,padding=20):
+    def __init__(self, padding=20, crop_mode="square", square_scale=1.8, min_half_size=12):
         self.padding = padding
+        self.crop_mode = crop_mode
+        self.square_scale = square_scale
+        self.min_half_size = min_half_size
 
-    def _get_eye_box(self,face_landmark,eye_index,frame_width,frame_height):
+    def _get_eye_box(self, face_landmark, eye_index, frame_width, frame_height):
         points = []
         for index in eye_index:
             landmark = face_landmark[index]
-            x = int(landmark.x*frame_width)
-            y = int(landmark.y*frame_height)
-            points.append((x,y))
+            x = landmark.x * frame_width
+            y = landmark.y * frame_height
+            points.append((x, y))
 
-        points = np.array(points)
+        points = np.array(points, dtype=np.float32)
 
-        xmin = np.min(points[:,0])
-        xmax = np.max(points[:,0])
+        if self.crop_mode == "square":
+            cx, cy = points.mean(axis=0)
+            # eye_index[0] and eye_index[3] correspond to outer and inner eye corners
+            eye_width = float(np.linalg.norm(points[0] - points[3]))
+            if eye_width > 2.0:
+                half = max(self.min_half_size, int(round((eye_width * self.square_scale) / 2.0)))
+                xmin = max(0, int(round(cx)) - half)
+                ymin = max(0, int(round(cy)) - half)
+                xmax = min(frame_width, int(round(cx)) + half)
+                ymax = min(frame_height, int(round(cy)) + half)
+                return xmin, xmax, ymin, ymax
 
-        ymin = np.min(points[:,1])
-        ymax = np.max(points[:,1])
+        xmin = int(np.min(points[:, 0])) - self.padding
+        xmax = int(np.max(points[:, 0])) + self.padding
+        ymin = int(np.min(points[:, 1])) - self.padding
+        ymax = int(np.max(points[:, 1])) + self.padding
 
-        xmin -= self.padding
-        ymin -= self.padding
-        xmax += self.padding
-        ymax += self.padding
+        xmin = max(0, xmin)
+        ymin = max(0, ymin)
+        xmax = min(frame_width, xmax)
+        ymax = min(frame_height, ymax)
 
-        xmin = max(0,xmin)
-        ymin = max(0,ymin)
-        xmax = min(frame_width,xmax)
-        ymax = min(frame_height,ymax)
+        return xmin, xmax, ymin, ymax
 
-        return xmin,xmax,ymin,ymax
+    def detect(self, frame, face_landmark):
+        height, width = frame.shape[:2]
+        left_box = self._get_eye_box(face_landmark, self.LEFT_EYE_LANDMARKS, width, height)
+        right_box = self._get_eye_box(face_landmark, self.RIGHT_EYE_LANDMARKS, width, height)
 
-    def detect(self,frame,face_landmark):
-        height,width = frame.shape[:2]
-        left_box = self._get_eye_box(face_landmark,self.LEFT_EYE_LANDMARKS,width,height)
-        right_box = self._get_eye_box(face_landmark,self.RIGHT_EYE_LANDMARKS,width,height)
+        lx1, lx2, ly1, ly2 = left_box
+        rx1, rx2, ry1, ry2 = right_box
 
-        lx1,lx2,ly1,ly2 = left_box
-        rx1,rx2,ry1,ry2 = right_box
-
-        left_eye = frame[ly1:ly2,lx1:lx2]
-        right_eye = frame[ry1:ry2,rx1:rx2]
+        left_eye = frame[ly1:ly2, lx1:lx2]
+        right_eye = frame[ry1:ry2, rx1:rx2]
 
         return {
-            "left_eye":left_eye,
-            "right_eye":right_eye,
-            "left_box":left_box,
-            "right_box":right_box,
-        } 
+            "left_eye": left_eye,
+            "right_eye": right_eye,
+            "left_box": left_box,
+            "right_box": right_box,
+        }
 
 
 def calculate_single_ear(face_landmark, p1_idx, p2_idx, p3_idx, p4_idx, p5_idx, p6_idx, frame_width, frame_height):

@@ -8,9 +8,12 @@ class OcclusionDetector:
     Periocular Occlusion & Sunglasses Detector.
     
     Detects whether the driver is wearing dark sunglasses or tinted driving lenses
-    by analyzing periocular grayscale luminance, spatial variance, and dark pixel distribution.
+    by analyzing periocular grayscale luminance, spatial variance, dark pixel distribution,
+    and optional facial-skin-normalized brightness ratio (`eye_mean / face_skin_mean`).
     Debounces decisions across a temporal sliding window to avoid transient flicker.
     """
+
+    SKIN_REFERENCE_LANDMARKS = (10, 117, 346, 50, 280)
 
     def __init__(
         self,
@@ -19,6 +22,7 @@ class OcclusionDetector:
         mean_dark_thresh=65.0,
         variance_thresh=20.0,
         dark_pixel_ratio_thresh=0.45,
+        max_eye_face_ratio=0.42,
     ):
         """
         Parameters
@@ -33,17 +37,41 @@ class OcclusionDetector:
             Texture standard deviation below which lens is considered uniform dark glass.
         dark_pixel_ratio_thresh : float
             Fraction of pixels with luminance < 50 required to trigger dark lens flag.
+        max_eye_face_ratio : float
+            Maximum allowed ratio of periocular mean luminance to forehead/cheek skin
+            luminance when `face_skin_luminance` is provided (guards dim-cabin false triggers).
         """
         self.history_size = history_size
         self.sunglasses_vote_thresh = sunglasses_vote_thresh
         self.mean_dark_thresh = mean_dark_thresh
         self.variance_thresh = variance_thresh
         self.dark_pixel_ratio_thresh = dark_pixel_ratio_thresh
+        self.max_eye_face_ratio = max_eye_face_ratio
 
         # Temporal rolling window for stability
         self.history = deque(maxlen=history_size)
         self.last_confidence = 0.0
         self.is_occluded = False
+
+    @classmethod
+    def sample_facial_skin_luminance(cls, frame, face_landmarks):
+        """Sample mean grayscale luminance over non-ocular forehead/cheek skin patches."""
+        if frame is None or face_landmarks is None:
+            return None
+        h, w = frame.shape[:2]
+        gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY) if len(frame.shape) == 3 else frame
+        vals = []
+        for idx in cls.SKIN_REFERENCE_LANDMARKS:
+            if idx >= len(face_landmarks):
+                continue
+            cx = int(face_landmarks[idx].x * w)
+            cy = int(face_landmarks[idx].y * h)
+            x1, x2 = max(0, cx - 8), min(w, cx + 8)
+            y1, y2 = max(0, cy - 8), min(h, cy + 8)
+            patch = gray[y1:y2, x1:x2]
+            if patch.size > 0:
+                vals.append(float(np.mean(patch)))
+        return float(np.mean(vals)) if vals else None
 
     def _analyze_eye_crop(self, eye_crop):
         """
@@ -76,7 +104,7 @@ class OcclusionDetector:
         combined_score = 0.40 * tint_score + 0.35 * uniformity_score + 0.25 * dark_score
         return float(np.clip(combined_score, 0.0, 1.0))
 
-    def detect(self, left_eye_crop, right_eye_crop):
+    def detect(self, left_eye_crop, right_eye_crop, face_skin_luminance=None):
         """
         Evaluate bilateral eye crops for sunglasses or dark lens occlusion.
 
@@ -86,6 +114,8 @@ class OcclusionDetector:
             Cropped left eye region.
         right_eye_crop : numpy.ndarray
             Cropped right eye region.
+        face_skin_luminance : float, optional
+            Mean grayscale luminance of unoccluded forehead/cheek facial skin.
 
         Returns
         -------
@@ -104,6 +134,18 @@ class OcclusionDetector:
         # Bilateral consistency: Sunglasses occlude both eyes simultaneously
         bilateral_score = (left_score + right_score) / 2.0
         frame_vote = (bilateral_score >= 0.50) and (left_score >= 0.40) and (right_score >= 0.40)
+
+        # Normalize against facial skin brightness when available to separate dim cabins from dark lenses
+        if frame_vote and face_skin_luminance is not None and face_skin_luminance > 15.0:
+            eye_means = []
+            for crop in (left_eye_crop, right_eye_crop):
+                if crop is not None and crop.size > 0:
+                    gray = cv2.cvtColor(crop, cv2.COLOR_BGR2GRAY) if len(crop.shape) == 3 else crop
+                    eye_means.append(float(np.mean(gray)))
+            if eye_means:
+                eye_face_ratio = (sum(eye_means) / len(eye_means)) / max(1.0, float(face_skin_luminance))
+                if eye_face_ratio >= self.max_eye_face_ratio:
+                    frame_vote = False
 
         self.history.append(frame_vote)
 

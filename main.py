@@ -250,12 +250,11 @@ def main():
             face_landmark = result.face_landmarks[0]
             frame_height, frame_width = frame.shape[:2]
 
-            # 2. 3D Head Pose Estimation & Nodding Dynamics (Option 1 & 4)
+            # 2. 3D Head Pose Estimation (Option 1 & 4)
             pose_data = head_pose.estimate_pose(face_landmark, frame_width, frame_height)
             pitch = pose_data["pitch"]
             yaw = pose_data["yaw"]
             roll = pose_data["roll"]
-            is_nodding, nod_duration = head_pose.detect_nod(pitch, current_time=now_sec)
 
             # 3. Geometric Feature Extraction (EAR, Eye Crops, MAR)
             left_ear, right_ear, avg_ear = calculate_ear(face_landmark, frame_width, frame_height)
@@ -268,7 +267,8 @@ def main():
             mar = calculate_mar(face_landmark, frame_width, frame_height)
 
             # 4. Periocular Sunglasses & Occlusion Detection (Option 4)
-            occ_data = occlusion_detector.detect(left_eye, right_eye)
+            face_skin_lum = OcclusionDetector.sample_facial_skin_luminance(frame, face_landmark)
+            occ_data = occlusion_detector.detect(left_eye, right_eye, face_skin_luminance=face_skin_lum)
             is_occluded = occ_data["is_occluded"]
 
             # 5. Personalized Baseline Calibration & Dynamic Gating (Option 1)
@@ -276,9 +276,12 @@ def main():
                 if not is_occluded:
                     calibrator.update(avg_ear, mar, pitch, yaw, current_time=now_sec)
                 ear_thresh, mar_thresh = calibrator.get_dynamic_thresholds(pitch=pitch)
+                rel_pitch = calibrator.get_relative_pitch(pitch)
             else:
                 ear_thresh, mar_thresh = args.ear_thresh, args.mar_thresh
+                rel_pitch = pitch
 
+            is_nodding, nod_duration = head_pose.detect_nod(rel_pitch, current_time=now_sec)
             yawning = is_yawning(mar, threshold=mar_thresh)
 
             # 6. Cascaded Neural Inference / Occlusion Bypass
@@ -311,6 +314,8 @@ def main():
                 is_nodding=is_nodding,
                 nod_duration=nod_duration,
                 current_time=now_sec,
+                left_eye_prob=left_prob,
+                right_eye_prob=right_prob,
             )
             status = drowsiness_result["status"]
             trigger_reason = drowsiness_result["trigger_reason"]

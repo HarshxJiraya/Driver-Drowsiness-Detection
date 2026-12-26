@@ -22,10 +22,10 @@ def calculate_mar(face_landmark,frame_width,frame_height):
     vertical_distance = np.linalg.norm(lower_lip - upper_lip)
     horizontal_distance = np.linalg.norm(left_mouth - right_mouth)
 
-    if vertical_distance == 0:
+    if vertical_distance == 0 or horizontal_distance == 0:
         return 0.0
 
-    mar = vertical_distance/horizontal_distance
+    mar = float(vertical_distance / horizontal_distance)
     return mar
 
 def is_yawning(mar,threshold = 0.6):

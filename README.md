@@ -5,95 +5,59 @@
 [![MediaPipe](https://img.shields.io/badge/Face%20Mesh-MediaPipe%20478%20Landmarks-green.svg)](https://developers.google.com/mediapipe)
 [![Status](https://img.shields.io/badge/Tests-100%25%20Passing-brightgreen.svg)]()
 
-A high-performance, real-time driver fatigue and drowsiness monitoring architecture designed for edge devices. Combines geometric aspect ratios, deep CNN inference, 3D head pose estimation, personalized baseline self-calibration, and periocular occlusion detection.
+A lightweight, CPU-friendly driver drowsiness and distraction monitoring system combining geometric ocular/oral ratios (`EAR`, `MAR`), EfficientNet-B0 eye-state classification, `solvePnP` 3D head pose estimation, robust self-calibration (`Median/MAD`), and facial-skin-normalized periocular occlusion detection.
 
 ---
 
-## Key Architectural Highlights
+## Key Architectural Features
 
-1. **Personalized Dynamic Self-Calibration (Option 1)**
-   - Computes driver-specific resting baseline distributions ($\mu_{\text{EAR}}, \sigma_{\text{EAR}}, \mu_{\text{MAR}}$) during an initial startup window (default: 5.0s).
-   - Eliminates ethnical/geometric bias from fixed scalar thresholds.
-   - Adjusts EAR thresholds dynamically based on real-time 3D head pitch to prevent false positives when tilting the head downwards toward the road/speedometer.
+1. **Aspect-Ratio-Preserving Eye ROI Extraction (`src/eye_detection.py`)**
+   - Extracts proportional square eye crops (`1.8x` inter-canthal width) centered on MediaPipe ocular landmarks, preventing vertical eyelid stretch distortion and lifting closed-eye (`EAR <= 0.18`) CNN recall from `34.88% -> 96.12%` on NTHU-DDD and `29.41% -> 81.51%` on UTA-RLDD.
 
-2. **3D Head Pose & Nodding Dynamics (Option 1 & 4)**
-   - Solves Perspective-n-Point (`cv2.solvePnP` with RQ decomposition) over 6 canonical anthropometric 3D landmarks.
-   - Computes continuous Pitch, Yaw, and Roll Euler angles.
-   - Detects head nodding (downward pitch droop $> 12^\circ$ lasting $\ge 1.2\text{s}$) to catch driver microsleep episodes.
+2. **Robust Personalized Self-Calibration & Camera-Tilt Compensation (`src/calibration.py`)**
+   - Learns driver-specific resting baselines (`Median` & scaled `MAD` of `EAR`, `MAR`, plus neutral `baseline_pitch`) during an initial `5.0s` startup window (`ear > 0.10`, `min_samples=30`).
+   - Adjusts `EAR` thresholds dynamically under downward 3D head pitch (`solvePnP` + RQ decomposition) and normalizes head-nod angles against the calibrated neutral camera mount pitch.
 
-3. **Periocular Occlusion & Sunglasses Robustness (Option 4)**
-   - Photometric variance and luminance analysis detects dark sunglasses or tinted lenses without deep model overhead.
-   - Automatically shifts the system into **Occlusion Fallback Mode**, deactivating ocular metrics and enforcing secondary monitoring via 3D head nodding and mouth aspect ratio (yawn frequency/duration).
+3. **Facial-Skin-Normalized Periocular Occlusion Fallback (`src/occlusion.py`)**
+   - Combines eye-region intensity, spatial variance, and dark-pixel ratio with forehead/cheek skin normalization (`eye_mean / face_skin_mean < 0.42`) across a 10-frame sliding vote.
+   - Eliminates dim-cabin false triggers (`14.99% -> 0.00%` on `UTA-RLDD/test`, `0.00%` across `10,026` clear-glasses frames on `NTHU-DDD`) and falls back to 3D head-nodding + yawning when dark sunglasses occlude the eyes.
 
-4. **Cascaded Early-Exit Neural Classification**
-   - High-confidence open eyes (`avg_ear > ear_thresh`) bypass neural inference entirely in $0.02\text{ms}$.
-   - Suspicious eye states execute a single batched forward pass `(2, 224, 224, 3)` through an EfficientNetB0-based TFLite model accelerated with XNNPACK on CPU (99.06% accuracy on MRL Eye Dataset).
+4. **Geometry-Guided Early-Exit & Glitch-Tolerant State Machine (`src/eye_inference.py`, `src/drowsiness_logic.py`)**
+   - Skips CNN calls (`0.02 ms` EAR gate) when eyes are geometrically open (`avg_ear > ear_thresh`), cutting full NTHU-DDD (`18,000` frames) CNN invocations by `25.79%–38.30%` (with `p = 1.06e-16` McNemar net improvement vs. Always-On CNN) and UTA-RLDD (`909` frames) CNN invocations by `32.41%`.
+   - Applies soft bilateral probability fusion (`(pL+pR)/2 >= 0.50` & `min >= 0.25`) and bounded `0.20s` transient glitch hysteresis inside the temporal state machine.
 
-5. **Universal Multi-Platform Audio Alerting**
-   - Non-blocking asynchronous daemon thread supporting native Windows `winsound`, macOS `afplay`, Linux/Raspberry Pi `aplay`/`paplay`, and synthetic sinusoidal WAV generation.
+5. **TFLite XNNPACK Edge Deployment & Cross-Platform Audio Alerting (`src/alarm.py`)**
+   - `MRL_fineTuned.tflite` reduces model size from `41.46 MB -> 4.49 MB` (`9.2x`) and isolated peak RAM from `724.8 MB -> 454.9 MB` (`-37.2%`) while preserving `99.06%` vs. `99.07%` MRL test accuracy.
 
 ---
 
-## System Flowchart
+## Verified Experimental Benchmarks (CPU-Only Audit)
 
-```
-Frame Capture (Threaded DirectShow)
-       │
-       ▼
-MediaPipe Face Landmarker (478 3D Landmarks)
-       │
-       ├───► 3D Head Pose (Pitch, Yaw, Roll via solvePnP) ──► Nodding Dynamics
-       │
-       ├───► Geometric Extraction (Bilateral EAR & MAR)
-       │
-       ├───► Periocular Analysis ──► Sunglasses Detected?
-       │                                │
-       │                ┌───────────────┴───────────────┐
-       │                ▼ (Yes)                         ▼ (No)
-       │     [OCCLUSION FALLBACK]               [FULL VISION MODE]
-       │     • Bypass Eye CNN                   • Dynamic Pitch-Compensated EAR
-       │     • Monitor Yawn Duration/Freq       • EAR Gating: Open Eye Bypass (0.02ms)
-       │     • Monitor 3D Head Nodding          • Batched TFLite CNN Inference
-       │                │                               │
-       └────────────────┴───────────────┬───────────────┘
-                                        ▼
-                         Temporal Multi-Cue State Machine
-                                        │
-                               ┌────────┴────────┐
-                               ▼                 ▼
-                          Status: Awake    Status: Drowsy
-                          (Alarm Off)      (Asynchronous Audio Alarm)
-```
+| Benchmark | Split / Scope | Configuration | Key Measured Metrics |
+|---|---|---|---|
+| **MRL Eye Dataset** | `data/test` (`n=16,970`, within-subject) | TFLite-XNNPACK vs. Keras | **99.06% Acc / 99.04% F1 / 0.69% FPR** (Keras: `99.07%` Acc, `99.06%` F1) |
+| **MRL Subject-Independent** | Disjoint `s0032–s0037` (`n=1,586` unseen) | Linear-Head EfficientNet-B0 | **92.31% Acc / 91.21% F1 / 92.27% Rec** (`-3.91 pp` vs. overlapping split) |
+| **NTHU-DDD (Complete)** | `27` seqs, `18,000` frames (`16,756` scored) | Config B / Config D–E (TFLite replay) | **71.05% Prec / 42.40% Rec / 53.11% F1**, `38.30%` CNN skip, **`0.00%`** clear-glasses false occ (`23.39` replayed FPS) |
+| **NTHU-DDD (Full System G)** | `27` seqs, `18,000` frames (`16,756` scored) | Config G (+ Temporal Filter) | **67.51% Prec / 5.10% FPR** (`9.15%` frame recall due to `3.5s` timer & `.jpg` keyframe gaps) |
+| **UTA-RLDD (`test`)** | Static images (`n=909`, `907` detected faces) | Config B–G (TFLite) | **100.0% Prec / 0.0% FPR / 24.94% Rec / 39.93% F1**, `32.41%` CNN skip, **`0.00%`** false occlusion (`9.64–10.02 FPS`) |
+
+> [!NOTE]
+> Full audit reports, root-cause diagnostics, statistical confidence intervals, McNemar tests, and publication plots are documented under [`evaluation/final_audit/`](file:///C:/Users/HARSH%20VARDHAN%20SHUKLA/Work%20Sapce/Drowsiness%20Detection/evaluation/final_audit). On-disk `NTHU-DDD` and `UTA-RLDD` subsets contain subsampled/static `.jpg` frames without dark sunglasses GT, so continuous temporal event metrics (`FA/hr`, `Detection Delay`, `Event Recall`) and real dark-sunglasses recall require raw continuous videos.
 
 ---
 
 ## Directory Structure
 
-```
+```text
 .
-├── main.py                     # Main application entrypoint
+├── main.py                     # Main application entrypoint (live camera or video file)
 ├── model/
-│   ├── face_landmarker.task    # MediaPipe 478 3D landmark model
-│   ├── MRL_fineTuned.tflite    # Quantized/Optimized TFLite CNN (~4.7 MB)
-│   └── MRL_fineTuned.keras     # Full Keras model (~43.5 MB)
-├── src/
-│   ├── head_pose.py            # 3D Head Pose & Nodding dynamics tracker
-│   ├── calibration.py          # Adaptive personalized baseline calibrator
-│   ├── occlusion.py            # Periocular sunglasses / occlusion detector
-│   ├── drowsiness_logic.py     # Multi-cue temporal state machine
-│   ├── eye_detection.py        # Geometric EAR & eye bounding box crops
-│   ├── eye_inference.py        # Batched TFLite paired eye classifier
-│   ├── face_detection.py       # MediaPipe video-mode landmarker wrapper
-│   ├── yawn_detection.py       # Mouth Aspect Ratio (MAR) calculator
-│   ├── video_stream.py         # Threaded zero-latency camera capture
-│   └── alarm.py                # Cross-platform non-blocking audio alarm
-└── test/
-    ├── head_pose_test.py       # PnP and nod unit tests
-    ├── calibration_test.py     # Calibration & dynamic threshold tests
-    ├── occlusion_test.py       # Sunglasses photometric detector tests
-    ├── drowsiness_logic_test.py# Multi-cue temporal logic tests
-    ├── eye_inference_test.py   # Batched CNN inference & latency benchmark
-    └── run_all_tests.py        # Test runner verifying all suites
+│   ├── face_landmarker.task    # MediaPipe 478 3D landmark model (3.58 MB)
+│   ├── MRL_fineTuned.tflite    # TFLite CNN (4.49 MB)
+│   └── MRL_fineTuned.keras     # Keras model (41.46 MB)
+├── src/                        # Core vision, pose, calibration, occlusion, and alarm modules
+├── evaluation/                 # Audited ablation harness, 18k evaluator, stats & plots, final_audit reports
+└── test/                       # Complete unit & integration verification suite
 ```
 
 ---
@@ -102,43 +66,19 @@ MediaPipe Face Landmarker (478 3D Landmarks)
 
 ### Installation
 ```bash
-pip install opencv-python mediapipe tensorflow numpy
+pip install opencv-python mediapipe tensorflow numpy psutil matplotlib
 ```
 
 ### Running Live Detection
 ```bash
-# Run with live webcam and adaptive calibration
-python main.py
-
-# Select camera device index 0
-python main.py --camera 0
-
-# Run with 3D head pose orientation axes rendered on the nose tip
-python main.py --show-axes
-
-# Run on a recorded video file
-python main.py --source demo.mp4
-
-# Run with static thresholds (disable self-calibration)
-python main.py --no-calib
-
-# Silent mode (no audio alarm)
-python main.py --no-alarm
+python main.py                    # Live webcam with 5s calibration & TFLite XNNPACK
+python main.py --source demo.mp4  # Pre-recorded video file
+python main.py --show-axes        # Render 3D head pose axes
+python main.py --no-calib         # Static thresholds
 ```
 
-### Running Test Suites
+### Running Verification Tests & Audited Evaluation
 ```bash
 python test/run_all_tests.py
+python evaluation/ablation_eval.py --uta-split test --eval-mrl --force-tflite --output-dir output/evaluation
 ```
-
----
-
-## Research Paper Contributions
-
-This codebase directly implements the novel framework:
-> *"A Context-Aware and Occlusion-Resilient Driver Vigilance Framework via Dynamic Early-Exit Cascades and 3D Pose Dynamics"*
-
-- **Contribution 1:** Self-calibrating personalized baseline eliminating fixed-threshold demographic bias.
-- **Contribution 2:** Pose-compensated dynamic EAR thresholding preventing false eye-closure triggers during downward head tilt.
-- **Contribution 3:** Multi-modal fail-safe fallback preserving detection capability when primary ocular cues are blocked by sunglasses.
-- **Contribution 4:** Edge-optimized pipeline sustaining 30+ FPS on CPU via cascaded early-exit TFLite inference.
